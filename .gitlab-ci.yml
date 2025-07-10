@@ -1,0 +1,15 @@
+stages:
+  - review
+  - evaluate
+
+include:
+  - project: 'coding-test/tech-assessment-automation'
+    file: '/review-pipeline-template.yml'
+
+code-review:
+  extends: .code-review-template
+
+assessment-evaluation:
+  extends: .assessment-evaluation-template
+  needs: [code-review]
+

@@ -2,14 +2,7 @@ stages:
   - review
   - evaluate
 
-code-review:
-  extends: .code-review-template
-
-assessment-evaluation:
-  extends: .assessment-evaluation-template
-  needs: [code-review]
-
-.code-review-template:
+code-review-template:
   stage: review
   image: 864694563511.dkr.ecr.us-east-1.amazonaws.com/ubuntu-base:latest
   needs: [ ]
@@ -34,10 +27,10 @@ assessment-evaluation:
   tags:
     - mr-review
 
-.assessment-evaluation-template:
+assessment-evaluation-template:
   stage: evaluate
   image: 864694563511.dkr.ecr.us-east-1.amazonaws.com/ubuntu-base:latest
-  needs: [code-review]
+  needs: [code-review-template]
   resource_group: evaluate-agent
   rules:
     - if: $CI_PIPELINE_SOURCE == "merge_request_event"

@@ -1,6 +1,5 @@
-# Candidate Info
-
-**Name:** Candidate Name  
-**Project:** Python Library Management System  
-**Language:** python  
-**Experience:** ENTRY|INTERMEDIATE|PROFESSIONAL  
+Candidate Info
+Name: Seevagan S  
+Project: React Job Portal  
+Language: React  
+Experience: INTERMEDIATE  

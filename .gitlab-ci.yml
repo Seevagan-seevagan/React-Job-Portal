@@ -1,0 +1,46 @@
+stages:
+  - review
+  - evaluate
+
+code-review-template:
+  stage: review
+  image: 864694563511.dkr.ecr.us-east-1.amazonaws.com/ubuntu-base:latest
+  needs: [ ]
+  resource_group: review-agent
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+      when: on_success
+    - when: never
+  before_script:
+    - service docker start
+  script:
+    - aws ecr get-login-password --region us-east-1 | docker login --username AWS --password-stdin 864694563511.dkr.ecr.us-east-1.amazonaws.com
+    - apt install git -y
+    - docker pull $QA_REGISTRY/reviewing-agent:latest
+    - chown -R $(id -u):$(id -g) $CI_PROJECT_DIR
+    - git clone https://oauth2:${REVIEW_AGENT_TOKEN}@git.onedatasoftware.com/coding-test/tech-assessment-rules.git /tmp/rules-repo
+    - cp /tmp/rules-repo/INITIAL_RULES.md $CI_PROJECT_DIR/CLAUDE.local.md
+    - docker run -v $CI_PROJECT_DIR:$CI_PROJECT_DIR $QA_REGISTRY/reviewing-agent:latest -mr $MR_ID -path $CI_PROJECT_DIR -project $CI_PROJECT_ID
+  variables:
+    MR_ID: $CI_MERGE_REQUEST_IID
+    QA_REGISTRY: 864694563511.dkr.ecr.us-east-1.amazonaws.com
+  tags:
+    - mr-review
+
+assessment-evaluation-template:
+  stage: evaluate
+  image: 864694563511.dkr.ecr.us-east-1.amazonaws.com/ubuntu-base:latest
+  needs: [code-review-template]
+  resource_group: evaluate-agent
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+      when: on_success
+    - when: never
+  before_script:
+    - service docker start
+  script:
+    - aws ecr get-login-password --region us-east-1 | docker login --username AWS --password-stdin 864694563511.dkr.ecr.us-east-1.amazonaws.com
+    - docker pull 864694563511.dkr.ecr.us-east-1.amazonaws.com/onedata-tech-assessment-service:latest
+    - docker run --rm -v $CI_PROJECT_DIR:/repo 864694563511.dkr.ecr.us-east-1.amazonaws.com/onedata-tech-assessment-service:latest -project=$CI_PROJECT_ID -mr=$CI_MERGE_REQUEST_IID
+  tags:
+    - mr-review
